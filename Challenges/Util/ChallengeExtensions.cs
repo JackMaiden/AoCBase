@@ -12,14 +12,16 @@ public static partial class ChallengeExtensions
         var examplePartTwoResult = example2 != "" ? await challenge.TaskPartTwo(example2) : null;
         var partOneResult = input != "" ? await challenge.TaskPartOne(input) : null;
         var partTwoResult = input != "" ? await challenge.TaskPartTwo(input) : null;
-        
+        var delta = Stopwatch.GetElapsedTime(start);
+
         var name = challenge.GetName();
 
-        var delta = Stopwatch.GetElapsedTime(start);
-        
-        var result = new Result(name, $"{delta.TotalSeconds:N0}s : {delta.Milliseconds:N0}ms", examplePartOneResult, examplePartTwoResult, partOneResult, partTwoResult, $"{Year(challenge)}/{Day(challenge):00}");
+        var result = new Result(name, FormatDuration(delta), examplePartOneResult, examplePartTwoResult, partOneResult, partTwoResult, $"{Year(challenge)}/{Day(challenge):00}");
         return result;
     }
+
+    private static string FormatDuration(TimeSpan duration) =>
+        duration.TotalSeconds >= 1 ? $"{duration.TotalSeconds:N3}s" : $"{duration.TotalMilliseconds:N1}ms";
 
     public static string GetName(this IChallenge challenge)
     {

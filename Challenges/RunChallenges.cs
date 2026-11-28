@@ -40,41 +40,17 @@ namespace Challenges
 
             var challengePath = Path.Combine(environmentPath, "..\\Challenges", "Challenge", challenge.WorkingDir());
 
-            var exampleInput = "";
-            var exampleInput1 = "";
-            var exampleInput2 = "";
-            await using (var stream = typeof(RunChallenges).Assembly.GetManifestResourceStream($"Challenges.Challenge.{challenge.WorkingDir().Replace("\\", ".")}.example.input"))
-                if (stream is not null)
-                    using (var reader = new StreamReader(stream))
-                        exampleInput = await reader.ReadToEndAsync();
-
+            // A single example.input is used for both parts; otherwise example.input.1 / example.input.2 per part.
+            var exampleInput = await ReadResource(challenge, "example.input");
+            var exampleInput1 = exampleInput;
+            var exampleInput2 = exampleInput;
             if (string.IsNullOrEmpty(exampleInput))
             {
-                exampleInput = "";
-                await using (var stream = typeof(RunChallenges).Assembly.GetManifestResourceStream($"Challenges.Challenge.{challenge.WorkingDir().Replace("\\", ".")}.example.input.1"))
-                    if (stream is not null)
-                        using (var reader = new StreamReader(stream))
-                            exampleInput1 = await reader.ReadToEndAsync();
-
-                if (!string.IsNullOrEmpty(exampleInput))
-                {
-                    await using var stream = typeof(RunChallenges).Assembly.GetManifestResourceStream($"Challenges.Challenge.{challenge.WorkingDir().Replace("\\", ".")}.example.input.2");
-                    if (stream is not null)
-                        using (var reader = new StreamReader(stream))
-                            exampleInput2 = await reader.ReadToEndAsync();
-                }
-            }
-            else
-            {
-                exampleInput1 = exampleInput;
-                exampleInput2 = exampleInput;
+                exampleInput1 = await ReadResource(challenge, "example.input.1");
+                exampleInput2 = await ReadResource(challenge, "example.input.2");
             }
 
-            var input = "";
-            await using (var stream = typeof(RunChallenges).Assembly.GetManifestResourceStream($"Challenges.Challenge.{challenge.WorkingDir().Replace("\\", ".")}.data.input"))
-                if(stream is not null)
-                    using (var reader = new StreamReader(stream))
-                        input = await reader.ReadToEndAsync();
+            var input = await ReadResource(challenge, "data.input");
 
             // data.input is embedded at build time; if it's missing/empty, pull it from adventofcode.com
             // and save it to disk so the next build embeds it.
@@ -93,6 +69,15 @@ namespace Challenges
             ]);
 
             return result;
+        }
+
+        private static async Task<string> ReadResource(IChallenge challenge, string fileName)
+        {
+            await using var stream = typeof(RunChallenges).Assembly.GetManifestResourceStream(
+                $"Challenges.Challenge.{challenge.WorkingDir().Replace("\\", ".")}.{fileName}");
+            if (stream is null) return "";
+            using var reader = new StreamReader(stream);
+            return await reader.ReadToEndAsync();
         }
 
         private static IEnumerable<IChallenge?> GetChallenges(IEnumerable<Type> challenges)
