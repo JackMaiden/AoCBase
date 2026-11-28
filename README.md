@@ -21,3 +21,17 @@ Implement your challenge and run, then submit the result.
 start by merging migration-start into your repo. This is most likely able to keep your side.
 
 After you can pull any changes from main. This repo only changes core functionality so unless you change that it should work as expected.
+<hr/>
+
+## Auto-downloading puzzle inputs
+
+If a day's `data.input` is missing or empty, the runner downloads it from adventofcode.com and saves it to `Challenges\Challenge\Y20XX\DayXX\data.input` (so it's only fetched once, and gets embedded on the next build).
+
+It needs your AoC session cookie:
+
+1. Log in to https://adventofcode.com, open dev tools → Application/Storage → Cookies, and copy the `session` value.
+2. Either set the `AOC_SESSION` environment variable, or paste it into a `.aoc-session` file in the repo root (this file is git-ignored).
+
+Optionally include your contact details (e.g. your repo URL or email) in the User-Agent, as AoC asks automated tools to do: set `AOC_USER_AGENT`, or put the text in a `.aoc-user-agent` file in the repo root (also git-ignored). Inputs aren't requested before a puzzle unlocks (midnight US Eastern).
+
+Note: the AoC author asks that puzzle inputs aren't committed to public repositories.

@@ -76,6 +76,14 @@ namespace Challenges
                     using (var reader = new StreamReader(stream))
                         input = await reader.ReadToEndAsync();
 
+            // data.input is embedded at build time; if it's missing/empty, pull it from adventofcode.com
+            // and save it to disk so the next build embeds it.
+            if (InputFetcher.IsBlank(input))
+            {
+                var repoRoot = Path.GetFullPath(Path.Combine(environmentPath, ".."));
+                input = await InputFetcher.GetInputAsync(challenge.Year(), challenge.Day(), Path.Combine(challengePath, "data.input"), repoRoot);
+            }
+
             var result = await challenge.CompleteChallenge(input, exampleInput1, exampleInput2);
             
             var savedResult = new Result(result);

@@ -398,3 +398,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+# Advent of Code session token and User-Agent (used by InputFetcher)
+.aoc-session
+.aoc-user-agent
