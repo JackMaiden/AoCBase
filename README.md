@@ -35,3 +35,16 @@ It needs your AoC session cookie:
 Optionally include your contact details (e.g. your repo URL or email) in the User-Agent, as AoC asks automated tools to do: set `AOC_USER_AGENT`, or put the text in a `.aoc-user-agent` file in the repo root (also git-ignored). Inputs aren't requested before a puzzle unlocks (midnight US Eastern).
 
 Note: the AoC author asks that puzzle inputs aren't committed to public repositories.
+
+### Downloading every input at once
+
+The runner only fetches inputs for days that have a `DayXX.cs`. To grab inputs for days you haven't started, run the `FetchInputs` project:
+
+```
+dotnet run --project FetchInputs                       # every year from 2015 to now
+dotnet run --project FetchInputs -- 2023               # one year
+dotnet run --project FetchInputs -- 2015-2018 2022     # a range plus a year
+dotnet run --project FetchInputs -- --scaffold         # also create an empty DayXX.cs for each day
+```
+
+It skips days that already have an input, waits a second between requests, and stops if several downloads fail in a row (usually an expired session token). Rebuild afterwards so the new inputs are embedded.

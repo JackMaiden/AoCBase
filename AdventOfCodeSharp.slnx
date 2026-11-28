@@ -6,6 +6,7 @@
     <File Path=".aoc-user-agent" />
   </Folder>
   <Project Path="Challenges/Challenges.csproj" />
+  <Project Path="FetchInputs/FetchInputs.csproj" />
   <Project Path="RunAll/RunAll.csproj" />
   <Project Path="RunThisYear/RunThisYear.csproj" />
   <Project Path="RunToday/RunToday.csproj" />

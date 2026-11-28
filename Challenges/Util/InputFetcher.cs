@@ -32,6 +32,18 @@ public static class InputFetcher
         return client;
     });
 
+    /// <summary>The first year of Advent of Code.</summary>
+    public const int FirstYear = 2015;
+
+    /// <summary>Events had 25 puzzles up to 2024; from 2025 there are 12.</summary>
+    public static int DaysInYear(int year) => year < 2025 ? 25 : 12;
+
+    public static DateTimeOffset UnlocksAt(int year, int day) => new(year, 12, day, 0, 0, 0, UnlockOffset);
+
+    public static bool IsUnlocked(int year, int day) => DateTimeOffset.UtcNow >= UnlocksAt(year, day);
+
+    public static bool HasSession(string repoRoot) => GetSession(repoRoot) is not null;
+
     public static bool IsBlank(string? input) => string.IsNullOrWhiteSpace(input?.Trim('﻿'));
 
     /// <summary>
@@ -46,10 +58,9 @@ public static class InputFetcher
             if (!IsBlank(existing)) return existing;
         }
 
-        var unlocksAt = new DateTimeOffset(year, 12, day, 0, 0, 0, UnlockOffset);
-        if (DateTimeOffset.UtcNow < unlocksAt)
+        if (!IsUnlocked(year, day))
         {
-            Console.Error.WriteLine($"[InputFetcher] {year} day {day} unlocks at {unlocksAt.ToLocalTime():g}; not fetching yet.");
+            Console.Error.WriteLine($"[InputFetcher] {year} day {day} unlocks at {UnlocksAt(year, day).ToLocalTime():g}; not fetching yet.");
             return "";
         }
 
