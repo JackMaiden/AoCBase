@@ -44,7 +44,10 @@ The runner only fetches inputs for days that have a `DayXX.cs`. To grab inputs f
 dotnet run --project FetchInputs                       # every year from 2015 to now
 dotnet run --project FetchInputs -- 2023               # one year
 dotnet run --project FetchInputs -- 2015-2018 2022     # a range plus a year
-dotnet run --project FetchInputs -- --scaffold         # also create an empty DayXX.cs for each day
+dotnet run --project FetchInputs -- 2023/5             # one day
+dotnet run --project FetchInputs -- 2023/1-5 2024/10   # a range of days plus a day
+dotnet run --project FetchInputs -- --scaffold         # also create an empty DayXX.cs (named after the puzzle) for each day
+dotnet run --project FetchInputs -- 2023/5 --scaffold  # set up a single day
 ```
 
 It skips days that already have an input, waits a second between requests, and stops if several downloads fail in a row (usually an expired session token). Rebuild afterwards so the new inputs are embedded.

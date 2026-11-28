@@ -9,7 +9,7 @@ namespace Challenges.Util;
 /// via AOC_USER_AGENT or ".aoc-user-agent".
 /// Inputs are cached to the day's data.input file so each one is only downloaded once.
 /// </summary>
-public static class InputFetcher
+public static partial class InputFetcher
 {
     public const string SessionEnvVar = "AOC_SESSION";
     public const string SessionFileName = ".aoc-session";
@@ -104,6 +104,40 @@ public static class InputFetcher
             return "";
         }
     }
+
+    /// <summary>
+    /// Returns the puzzle's title (e.g. "Not Quite Lisp") from its page on adventofcode.com,
+    /// or null if it can't be fetched. Puzzle pages are public, so no session token is needed.
+    /// </summary>
+    public static async Task<string?> GetPuzzleTitleAsync(int year, int day, string repoRoot)
+    {
+        if (!IsUnlocked(year, day)) return null;
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{year}/day/{day}");
+        request.Headers.TryAddWithoutValidation("User-Agent", ReadSetting(UserAgentEnvVar, UserAgentFileName, repoRoot) ?? DefaultUserAgent);
+
+        try
+        {
+            using var response = await Client.Value.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                Console.Error.WriteLine($"[InputFetcher] Couldn't fetch the title for {year} day {day}: {(int)response.StatusCode} {response.StatusCode}");
+                return null;
+            }
+
+            // The page heading looks like: <h2>--- Day 1: Not Quite Lisp ---</h2>
+            var match = PuzzleTitleRegex().Match(await response.Content.ReadAsStringAsync());
+            return match.Success ? WebUtility.HtmlDecode(match.Groups["title"].Value).Trim() : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            Console.Error.WriteLine($"[InputFetcher] Couldn't fetch the title for {year} day {day}: {e.Message}");
+            return null;
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"<h2>--- Day \d+: (?<title>.+?) ---</h2>")]
+    private static partial System.Text.RegularExpressions.Regex PuzzleTitleRegex();
 
     private static string? GetSession(string repoRoot)
     {
