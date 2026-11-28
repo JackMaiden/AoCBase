@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="README.md" />
+    <File Path=".aoc-session" />
+    <File Path=".aoc-user-agent" />
+  </Folder>
+  <Project Path="Challenges/Challenges.csproj" />
+  <Project Path="RunAll/RunAll.csproj" />
+  <Project Path="RunThisYear/RunThisYear.csproj" />
+  <Project Path="RunToday/RunToday.csproj" />
+</Solution>
