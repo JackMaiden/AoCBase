@@ -20,16 +20,20 @@ public static partial class ChallengeExtensions
 
         // Alternative solutions are checked against the real input, or the example if there's no input yet.
         // They run after the timing, so they don't affect Duration.
-        var result = new Result(name, FormatDuration(delta), examplePartOneResult, examplePartTwoResult, partOneResult, partTwoResult, date)
+        var (partOneValidation, partOneValidationDuration) = input != ""
+            ? Validate(partOneResult, partOneTime, challenge.TaskPartOneValidate(input))
+            : example1 != "" ? Validate(examplePartOneResult, examplePartOneTime, challenge.TaskPartOneValidate(example1)) : (null, null);
+        var (partTwoValidation, partTwoValidationDuration) = input != ""
+            ? Validate(partTwoResult, partTwoTime, challenge.TaskPartTwoValidate(input))
+            : example2 != "" ? Validate(examplePartTwoResult, examplePartTwoTime, challenge.TaskPartTwoValidate(example2)) : (null, null);
+
+        return new Result(name, FormatDuration(delta), examplePartOneResult, examplePartTwoResult, partOneResult, partTwoResult, date)
         {
-            PartOneValidation = input != ""
-                ? Validate($"{date} part 1", partOneResult, partOneTime, challenge.TaskPartOneValidate(input))
-                : example1 != "" ? Validate($"{date} part 1 (example)", examplePartOneResult, examplePartOneTime, challenge.TaskPartOneValidate(example1)) : null,
-            PartTwoValidation = input != ""
-                ? Validate($"{date} part 2", partTwoResult, partTwoTime, challenge.TaskPartTwoValidate(input))
-                : example2 != "" ? Validate($"{date} part 2 (example)", examplePartTwoResult, examplePartTwoTime, challenge.TaskPartTwoValidate(example2)) : null,
+            PartOneValidation = partOneValidation,
+            PartOneValidationDuration = partOneValidationDuration,
+            PartTwoValidation = partTwoValidation,
+            PartTwoValidationDuration = partTwoValidationDuration,
         };
-        return result;
     }
 
     /// <summary>
@@ -56,57 +60,43 @@ public static partial class ChallengeExtensions
     }
 
     /// <summary>
-    /// Runs each alternative solution, compares its answer with <paramref name="expected"/>, and prints a timing
-    /// comparison against the main solution to the console. Returns null if there are no alternatives.
+    /// Runs each alternative solution and compares its answer with <paramref name="expected"/>.
+    /// Returns the outcome and a timing comparison against the main solution, or nulls if there are no alternatives.
     /// </summary>
-    private static string? Validate(string label, object? expected, TimeSpan expectedTime, IEnumerable<Func<object?>> alternatives)
+    private static (string? Outcome, string? Duration) Validate(object? expected, TimeSpan expectedTime, IEnumerable<Func<object?>> alternatives)
     {
         var expectedText = AnswerText(expected);
-        var rows = new List<(string Name, TimeSpan Time, string Answer, string Status)> { ("main", expectedTime, expectedText, "") };
         var problems = new List<string>();
+        var timings = new List<string> { $"main {FormatDuration(expectedTime)}" };
+        var count = 0;
 
         foreach (var alternative in alternatives)
         {
-            var number = rows.Count;
+            var number = ++count;
             var start = Stopwatch.GetTimestamp();
             try
             {
                 var actualText = AnswerText(alternative());
                 var time = Stopwatch.GetElapsedTime(start);
-                var matches = actualText == expectedText;
-                if (!matches) problems.Add($"alternative {number} returned {actualText}");
-                rows.Add(($"alternative {number}", time, actualText, matches ? "OK" : "MISMATCH"));
+                if (actualText != expectedText) problems.Add($"alternative {number} returned {actualText}");
+
+                // How long it took relative to the main solution, e.g. 0.5x = twice as fast.
+                var relative = expectedTime > TimeSpan.Zero ? $" ({time / expectedTime:N1}x)" : "";
+                timings.Add($"alternative {number} {FormatDuration(time)}{relative}");
             }
             catch (Exception e)
             {
                 problems.Add($"alternative {number} threw {e.GetType().Name}: {e.Message}");
-                rows.Add(($"alternative {number}", Stopwatch.GetElapsedTime(start), $"threw {e.GetType().Name}", "ERROR"));
+                timings.Add($"alternative {number} threw");
             }
         }
 
-        var count = rows.Count - 1;
-        if (count == 0) return null;
+        if (count == 0) return (null, null);
 
-        PrintComparison(label, rows);
-
-        if (problems.Count == 0) return $"OK: {count} alternative{(count == 1 ? "" : "s")} match{(count == 1 ? "es" : "")}";
-        return $"MISMATCH: expected {expectedText}; {string.Join("; ", problems)}";
-    }
-
-    // Console only: the timings aren't stored in the Result or result.output.
-    private static void PrintComparison(string label, List<(string Name, TimeSpan Time, string Answer, string Status)> rows)
-    {
-        // Alternatives that threw didn't finish, so they're left out of the speed comparison.
-        var fastest = rows.Where(r => r.Status != "ERROR").Min(r => r.Time);
-        var answerWidth = rows.Max(r => r.Answer.Length);
-
-        Console.WriteLine($"{label} validation:");
-        foreach (var (rowName, time, answer, status) in rows)
-        {
-            var relative = fastest > TimeSpan.Zero && status != "ERROR" ? $"{time / fastest:N1}x" : "";
-            Console.WriteLine($"  {rowName,-14} {FormatDuration(time),10} {relative,7}  {answer.PadRight(answerWidth)}  {status}".TrimEnd());
-        }
-        Console.WriteLine();
+        var outcome = problems.Count == 0
+            ? $"OK: {count} alternative{(count == 1 ? "" : "s")} match{(count == 1 ? "es" : "")}"
+            : $"MISMATCH: expected {expectedText}; {string.Join("; ", problems)}";
+        return (outcome, string.Join(" | ", timings));
     }
 
     // Compare answers as text so e.g. an int and a long with the same value count as equal.

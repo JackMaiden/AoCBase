@@ -79,11 +79,11 @@ Each alternative is wrapped in `() =>` so the runner can run and time them one a
 
 The outcome appears in the result as `PartOneValidation` / `PartTwoValidation`, e.g. `OK: 2 alternatives match` or `MISMATCH: expected 1795; alternative 1 returned 1794`. Answers are compared as text, so an `int` and a `long` with the same value match. Alternatives run against the real input (or the example if there's no input yet) and aren't included in `Duration`.
 
-When a part has alternatives, the console also shows how long each one took compared with your main solution (these timings aren't saved to the result):
+Next to each outcome, `PartOneValidationDuration` / `PartTwoValidationDuration` show how long your main solution and each alternative took, with each alternative's time relative to the main one (`0.5x` = twice as fast):
 
+```json
+"PartOneValidation": "OK: 2 alternatives match",
+"PartOneValidationDuration": "main 1.9ms | alternative 1 1.0ms (0.5x) | alternative 2 3.1ms (1.6x)",
 ```
-2015/03 part 1 validation:
-  main               1.9ms    1.0x  2565
-  alternative 1      2.4ms    1.3x  2565  OK
-  alternative 2      3.1ms    1.6x  2565  OK
-```
+
+Like `Duration`, these timings appear in the console output but aren't saved to `result.output`.
