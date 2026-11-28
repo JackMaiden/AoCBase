@@ -49,3 +49,23 @@ dotnet run --project FetchInputs -- 2023/5 --scaffold  # set up a single day
 ```
 
 It skips days that already have an input, waits a second between requests, and stops if several downloads fail in a row (usually an expired session token). Rebuild afterwards so the new inputs are embedded.
+
+<hr/>
+
+## Checking alternative solutions
+
+If you've solved a part more than one way, return the other answers from `TaskPartOneValidate` / `TaskPartTwoValidate` and the runner checks they match your main answer. Both are optional; leave them out and nothing changes.
+
+```csharp
+public async Task<object?> TaskPartTwo(string input) => FloorPlan(input, -1);
+
+// One alternative...
+public IEnumerable<object?> TaskPartTwoValidate(string input) => [FloorPlan2(input, -1)];
+
+// ...or several
+public IEnumerable<object?> TaskPartOneValidate(string input) => [SolveWithLoop(input), SolveWithLinq(input)];
+```
+
+The method must be `public` and return `IEnumerable<object?>` exactly, or it won't be picked up.
+
+The outcome appears in the result as `PartOneValidation` / `PartTwoValidation`, e.g. `OK: 2 alternatives match` or `MISMATCH: expected 1795; alternative 1 returned 1794`. Answers are compared as text, so an `int` and a `long` with the same value match. Alternatives run against the real input (or the example if there's no input yet) and aren't included in `Duration`.
