@@ -4,13 +4,11 @@ This project is a C# Runner for AoC Challenges see: https://adventofcode.com/
 
 How do you run this project?
 
-Start by creating a Y20XX folder (in \Challenges\Challenge copy Y0 for ease) for the Adevent of Code challenges you would like to attempt. 
+The quickest way to set up a day is `dotnet run --project FetchInputs -- 2023/5 --scaffold`, which creates `\Challenges\Challenge\Y2023\Day05` with a `Day05.cs` (named after the puzzle) and its `data.input` (see [Downloading every input at once](#downloading-every-input-at-once)).
 
-Adevnt Of Code is 2014 (the start of AoC) and after is supported, by default you can run the specific day (Today) or All challenges by running either of the Command Line projects, these can easily be amended to run other challenges if you desire.
+To set one up by hand, create a `Y20XX\DayXX` folder in `\Challenges\Challenge` containing a `DayXX.cs` and a `data.input` file. See Y2010 as an example of the format.
 
-For Each Day, Create a DayXX folder, a DayXX.cs, data.input files.
-
-See Y2010 as an example of the format.
+Advent of Code 2015 (the first year) onwards is supported. By default you can run the specific day (RunToday), this year (RunThisYear) or all challenges (RunAll) by running one of the command line projects; these can easily be amended to run other challenges if you desire.
 
 Implement your challenge and run, then submit the result.
 
