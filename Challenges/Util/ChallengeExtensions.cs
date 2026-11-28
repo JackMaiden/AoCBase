@@ -8,69 +8,105 @@ public static partial class ChallengeExtensions
     public static async Task<Result> CompleteChallenge(this IChallenge challenge, string input, string example1, string example2)
     {
         var start = Stopwatch.GetTimestamp();
-        var examplePartOneResult = example1 != "" ? await challenge.TaskPartOne(example1) : null;
-        var examplePartTwoResult = example2 != "" ? await challenge.TaskPartTwo(example2) : null;
-        var partOneResult = input != "" ? await challenge.TaskPartOne(input) : null;
-        var partTwoResult = input != "" ? await challenge.TaskPartTwo(input) : null;
+        var (examplePartOneResult, examplePartOneTime) = example1 != "" ? await Timed(() => challenge.TaskPartOne(example1)) : (null, TimeSpan.Zero);
+        var (examplePartTwoResult, examplePartTwoTime) = example2 != "" ? await Timed(() => challenge.TaskPartTwo(example2)) : (null, TimeSpan.Zero);
+        var (partOneResult, partOneTime) = input != "" ? await Timed(() => challenge.TaskPartOne(input)) : (null, TimeSpan.Zero);
+        var (partTwoResult, partTwoTime) = input != "" ? await Timed(() => challenge.TaskPartTwo(input)) : (null, TimeSpan.Zero);
         var delta = Stopwatch.GetElapsedTime(start);
 
         var name = challenge.GetName();
+        var date = $"{Year(challenge)}/{Day(challenge):00}";
+        WarnAboutUnusedValidateMethods(challenge);
 
-        var result = new Result(name, FormatDuration(delta), examplePartOneResult, examplePartTwoResult, partOneResult, partTwoResult, $"{Year(challenge)}/{Day(challenge):00}")
+        // Alternative solutions are checked against the real input, or the example if there's no input yet.
+        // They run after the timing, so they don't affect Duration.
+        var result = new Result(name, FormatDuration(delta), examplePartOneResult, examplePartTwoResult, partOneResult, partTwoResult, date)
         {
-            // Alternative solutions are checked against the real input, or the example if there's no input yet.
-            // They run after the timing, so they don't affect Duration.
             PartOneValidation = input != ""
-                ? Validate(partOneResult, () => challenge.TaskPartOneValidate(input))
-                : example1 != "" ? Validate(examplePartOneResult, () => challenge.TaskPartOneValidate(example1)) : null,
+                ? Validate($"{date} part 1", partOneResult, partOneTime, challenge.TaskPartOneValidate(input))
+                : example1 != "" ? Validate($"{date} part 1 (example)", examplePartOneResult, examplePartOneTime, challenge.TaskPartOneValidate(example1)) : null,
             PartTwoValidation = input != ""
-                ? Validate(partTwoResult, () => challenge.TaskPartTwoValidate(input))
-                : example2 != "" ? Validate(examplePartTwoResult, () => challenge.TaskPartTwoValidate(example2)) : null,
+                ? Validate($"{date} part 2", partTwoResult, partTwoTime, challenge.TaskPartTwoValidate(input))
+                : example2 != "" ? Validate($"{date} part 2 (example)", examplePartTwoResult, examplePartTwoTime, challenge.TaskPartTwoValidate(example2)) : null,
         };
         return result;
     }
 
     /// <summary>
-    /// Runs the alternative solutions and compares each one's answer with <paramref name="expected"/>.
-    /// Returns null if there are no alternatives.
+    /// A validate method with a different signature (e.g. the old IEnumerable&lt;object?&gt; one) doesn't implement the
+    /// interface and would be silently ignored, so point it out.
     /// </summary>
-    private static string? Validate(object? expected, Func<IEnumerable<object?>> alternatives)
+    private static void WarnAboutUnusedValidateMethods(IChallenge challenge)
+    {
+        foreach (var method in challenge.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+        {
+            if (method.Name is not (nameof(IChallenge.TaskPartOneValidate) or nameof(IChallenge.TaskPartTwoValidate))) continue;
+            if (method.IsPublic && method.ReturnType == typeof(IEnumerable<Func<object?>>)) continue;
+
+            Console.WriteLine($"Warning: {challenge.GetType().FullName}.{method.Name} is ignored. It must be " +
+                              $"'public IEnumerable<Func<object?>> {method.Name}(string input) => [() => Solve(input)];'");
+        }
+    }
+
+    private static async Task<(object? Result, TimeSpan Time)> Timed(Func<Task<object?>> run)
+    {
+        var start = Stopwatch.GetTimestamp();
+        var result = await run();
+        return (result, Stopwatch.GetElapsedTime(start));
+    }
+
+    /// <summary>
+    /// Runs each alternative solution, compares its answer with <paramref name="expected"/>, and prints a timing
+    /// comparison against the main solution to the console. Returns null if there are no alternatives.
+    /// </summary>
+    private static string? Validate(string label, object? expected, TimeSpan expectedTime, IEnumerable<Func<object?>> alternatives)
     {
         var expectedText = AnswerText(expected);
+        var rows = new List<(string Name, TimeSpan Time, string Answer, string Status)> { ("main", expectedTime, expectedText, "") };
         var problems = new List<string>();
-        var count = 0;
 
-        try
+        foreach (var alternative in alternatives)
         {
-            using var enumerator = alternatives().GetEnumerator();
-            while (true)
+            var number = rows.Count;
+            var start = Stopwatch.GetTimestamp();
+            try
             {
-                object? actual;
-                try
-                {
-                    if (!enumerator.MoveNext()) break;
-                    actual = enumerator.Current;
-                }
-                catch (Exception e)
-                {
-                    problems.Add($"alternative {count + 1} threw {e.GetType().Name}: {e.Message}");
-                    break; // An enumerator that threw can't be resumed.
-                }
-
-                count++;
-                var actualText = AnswerText(actual);
-                if (actualText != expectedText) problems.Add($"alternative {count} returned {actualText}");
+                var actualText = AnswerText(alternative());
+                var time = Stopwatch.GetElapsedTime(start);
+                var matches = actualText == expectedText;
+                if (!matches) problems.Add($"alternative {number} returned {actualText}");
+                rows.Add(($"alternative {number}", time, actualText, matches ? "OK" : "MISMATCH"));
+            }
+            catch (Exception e)
+            {
+                problems.Add($"alternative {number} threw {e.GetType().Name}: {e.Message}");
+                rows.Add(($"alternative {number}", Stopwatch.GetElapsedTime(start), $"threw {e.GetType().Name}", "ERROR"));
             }
         }
-        catch (Exception e)
-        {
-            // A collection expression ([A(input), B(input)]) runs every alternative up front, so we can't tell which one threw.
-            problems.Add($"an alternative threw {e.GetType().Name}: {e.Message}");
-        }
 
-        if (count == 0 && problems.Count == 0) return null;
+        var count = rows.Count - 1;
+        if (count == 0) return null;
+
+        PrintComparison(label, rows);
+
         if (problems.Count == 0) return $"OK: {count} alternative{(count == 1 ? "" : "s")} match{(count == 1 ? "es" : "")}";
         return $"MISMATCH: expected {expectedText}; {string.Join("; ", problems)}";
+    }
+
+    // Console only: the timings aren't stored in the Result or result.output.
+    private static void PrintComparison(string label, List<(string Name, TimeSpan Time, string Answer, string Status)> rows)
+    {
+        // Alternatives that threw didn't finish, so they're left out of the speed comparison.
+        var fastest = rows.Where(r => r.Status != "ERROR").Min(r => r.Time);
+        var answerWidth = rows.Max(r => r.Answer.Length);
+
+        Console.WriteLine($"{label} validation:");
+        foreach (var (rowName, time, answer, status) in rows)
+        {
+            var relative = fastest > TimeSpan.Zero && status != "ERROR" ? $"{time / fastest:N1}x" : "";
+            Console.WriteLine($"  {rowName,-14} {FormatDuration(time),10} {relative,7}  {answer.PadRight(answerWidth)}  {status}".TrimEnd());
+        }
+        Console.WriteLine();
     }
 
     // Compare answers as text so e.g. an int and a long with the same value count as equal.

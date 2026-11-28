@@ -10,6 +10,15 @@ To set one up by hand, create a `Y20XX\DayXX` folder in `\Challenges\Challenge` 
 
 Advent of Code 2015 (the first year) onwards is supported. By default you can run the specific day (RunToday), this year (RunThisYear) or all challenges (RunAll) by running one of the command line projects; these can easily be amended to run other challenges if you desire.
 
+RunThisYear also takes an optional year or day, so you can re-run older challenges without editing it:
+
+```
+dotnet run --project RunThisYear                 # every day of the current year
+dotnet run --project RunThisYear -- 2015         # every day of 2015
+dotnet run --project RunThisYear -- 2015/3       # just 2015 day 3
+dotnet run --project RunThisYear -- 2015/1-5     # 2015 days 1 to 5
+```
+
 Implement your challenge and run, then submit the result.
 
 <hr/>
@@ -60,12 +69,21 @@ If you've solved a part more than one way, return the other answers from `TaskPa
 public async Task<object?> TaskPartTwo(string input) => FloorPlan(input, -1);
 
 // One alternative...
-public IEnumerable<object?> TaskPartTwoValidate(string input) => [FloorPlan2(input, -1)];
+public IEnumerable<Func<object?>> TaskPartTwoValidate(string input) => [() => FloorPlan2(input, -1)];
 
 // ...or several
-public IEnumerable<object?> TaskPartOneValidate(string input) => [SolveWithLoop(input), SolveWithLinq(input)];
+public IEnumerable<Func<object?>> TaskPartOneValidate(string input) => [() => SolveWithLoop(input), () => SolveWithLinq(input)];
 ```
 
-The method must be `public` and return `IEnumerable<object?>` exactly, or it won't be picked up.
+Each alternative is wrapped in `() =>` so the runner can run and time them one at a time. The method must be `public` and return `IEnumerable<Func<object?>>` exactly; if it doesn't, the runner prints a warning and ignores it.
 
 The outcome appears in the result as `PartOneValidation` / `PartTwoValidation`, e.g. `OK: 2 alternatives match` or `MISMATCH: expected 1795; alternative 1 returned 1794`. Answers are compared as text, so an `int` and a `long` with the same value match. Alternatives run against the real input (or the example if there's no input yet) and aren't included in `Duration`.
+
+When a part has alternatives, the console also shows how long each one took compared with your main solution (these timings aren't saved to the result):
+
+```
+2015/03 part 1 validation:
+  main               1.9ms    1.0x  2565
+  alternative 1      2.4ms    1.3x  2565  OK
+  alternative 2      3.1ms    1.6x  2565  OK
+```
